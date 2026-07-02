@@ -1,0 +1,10 @@
+{
+    "repos": [
+        {
+            "slug": "your-username/ShopKeeper_Auto",
+            "poll_interval_minutes": 15,
+            "watch_docs": true,
+            "enabled": true
+        }
+    ]
+}
