@@ -70,7 +70,7 @@ async def retrieve_relevant_memory(pr_diff: str, repo_slug: str) -> List[str]:
     # Step 2: Query the Cognee knowledge graph with the summarized query
     logger.info(f"Querying Cognee memory graph (dataset: '{repo_slug}')...")
     try:
-        results = await cognee.recall(query=pr_summary, dataset_name=repo_slug)
+        results = await cognee.recall(query=pr_summary)
     except Exception as e:
         logger.error(f"Cognee recall failed: {e}")
         raise RuntimeError(

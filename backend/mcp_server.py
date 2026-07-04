@@ -122,7 +122,7 @@ async def call_tool(name: str, arguments: dict) -> list[types.TextContent]:
     elif name == "list_memory_summary":
         repo_name = arguments["repo_name"]
         try:
-            results = await cognee.recall(query="What are the key rules, decisions, and incidents in this repository?", dataset_name=repo_name)
+            results = await cognee.recall(query="What are the key rules, decisions, and incidents in this repository?")
             summary_parts = [f"MergeMind knows the following key context for {repo_name}:\n"]
             for i, result in enumerate(results[:5], 1):
                 text = result.text if hasattr(result, 'text') else str(result)

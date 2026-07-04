@@ -143,11 +143,10 @@ async def ingest_repository_memory(repo_slug: str) -> int:
     logger.info(f"Found {len(text_chunks)} new memory chunks. Ingesting to Cognee dataset '{repo_slug}'...")
     
     # 4. Cognee ingestion
-    # Add data to Cognee (passing strings directly)
-    await cognee.add(text_chunks, dataset_name=repo_slug)
+    await cognee.add(text_chunks)
     
     logger.info("Cognifying memory (building knowledge graph)...")
-    await cognee.cognify(dataset_name=repo_slug)
+    await cognee.cognify()
     
     # Mark completion
     set_last_ingested_time(repo_slug, new_ingest_time)
