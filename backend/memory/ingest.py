@@ -8,6 +8,7 @@ from typing import List
 from github import Github, Auth
 from github.Repository import Repository
 import cognee
+from backend.memory.freshness import register_rule
 
 logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.INFO)
@@ -31,7 +32,29 @@ def set_last_ingested_time(repo_slug: str, dt: datetime):
         with open(MEMORY_STATE_FILE, "r") as f:
             state = json.load(f)
     
+    # Keep it simple for hackathon, just overwrite with the timestamp string for now
     state[repo_slug] = dt.isoformat()
+    with open(MEMORY_STATE_FILE, "w") as f:
+        json.dump(state, f, indent=4)
+
+def update_memory_state(repo_slug: str, **kwargs):
+    """Updates memory state with arbitrary key-value pairs (e.g. last_pr)."""
+    state = {}
+    if os.path.exists(MEMORY_STATE_FILE):
+        with open(MEMORY_STATE_FILE, "r") as f:
+            try:
+                state = json.load(f)
+            except json.JSONDecodeError:
+                pass
+    
+    if repo_slug not in state or not isinstance(state[repo_slug], dict):
+        # Upgrade string timestamp to dict if needed
+        old_val = state.get(repo_slug)
+        state[repo_slug] = {}
+        if isinstance(old_val, str):
+            state[repo_slug]["last_ingested_at"] = old_val
+
+    state[repo_slug].update(kwargs)
     with open(MEMORY_STATE_FILE, "w") as f:
         json.dump(state, f, indent=4)
 
@@ -144,6 +167,13 @@ async def ingest_repository_memory(repo_slug: str) -> int:
     
     # 4. Cognee ingestion
     await cognee.add(text_chunks)
+    
+    # Register rules for freshness
+    for chunk in text_chunks:
+        # Extract source (e.g. Issue #18 or PR #44)
+        if "[Issue #" in chunk or "[PR #" in chunk:
+            source = chunk.split("]")[0].replace("[", "").split(" -")[0]
+            register_rule(repo_slug, source)
     
     logger.info("Cognifying memory (building knowledge graph)...")
     await cognee.cognify()

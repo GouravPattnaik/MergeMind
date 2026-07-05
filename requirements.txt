@@ -1,8 +1,25 @@
+# Core Memory Layer
 cognee
+
+# MCP Protocol Server
 mcp
+
+# GitHub API
 PyGithub
+
+# LLM Providers
 openai
 groq
+
+# Web Framework & Server
 fastapi
-uvicorn
+uvicorn[standard]
+
+# Environment Config
 python-dotenv
+
+# HTTP (used for PR diff fetching — part of stdlib but listed for clarity)
+# urllib is stdlib, no install needed
+
+# Async support (stdlib)
+# asyncio is stdlib, no install needed

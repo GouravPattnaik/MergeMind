@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import List, Optional
 
 from groq import AsyncGroq
+from backend.memory.freshness import touch_rule, get_freshness_score
 
 logger = logging.getLogger(__name__)
 
@@ -83,6 +84,7 @@ def _build_user_message(pr_diff: str, memory_chunks: List[str]) -> str:
 async def detect_memory_violation(
     pr_diff: str,
     memory_chunks: List[str],
+    repo_slug: str
 ) -> Optional[ViolationResult]:
     """
     Runs the violation-detection LLM call.
@@ -150,6 +152,10 @@ async def detect_memory_violation(
         explanation=data["explanation"],
         confidence=data.get("confidence", "high"),
     )
+    
+    # Touch rule for freshness tracking
+    touch_rule(repo_slug, result.source)
+    
     logger.warning(
         f"⚠️  VIOLATION DETECTED | Rule: {result.rule} | Source: {result.source} | "
         f"Confidence: {result.confidence}"
@@ -157,21 +163,35 @@ async def detect_memory_violation(
     return result
 
 
-def format_violation_report(violation: ViolationResult) -> str:
+def format_violation_report(violation: ViolationResult, repo_slug: str) -> str:
     """
     Formats a ViolationResult into a human-readable report string
     suitable for posting as a GitHub review comment or MCP response.
     """
+    confidence_badge = "🔴 HIGH CONFIDENCE VIOLATION — MergeMind is blocking this PR." if violation.confidence.lower() == "high" else "🟡 MEDIUM CONFIDENCE — MergeMind flagged a possible violation."
+    
+    freshness_score = get_freshness_score(repo_slug, violation.source)
+    freshness_warning = ""
+    if freshness_score < 50:
+        freshness_warning = f"\n\n> ⚠️ **Note:** This rule has a freshness score of {freshness_score}/100. Consider reviewing whether it is still current before enforcing it.\n"
+
     return (
         f"## ⚠️ MergeMind: Organizational Memory Violation Detected\n\n"
+        f"{confidence_badge}\n\n"
         f"**Rule Violated:** {violation.rule}\n\n"
         f"**Source:** {violation.source}\n\n"
         f"**Explanation:** {violation.explanation}\n\n"
-        f"**Confidence:** {violation.confidence}\n\n"
         f"---\n"
         f"*MergeMind only flags changes that contradict your team's established history. "
         f"This violation was identified by cross-referencing the PR diff against past "
         f"incidents and decisions recorded in organizational memory.*"
+        f"{freshness_warning}\n\n"
+        f"**To dispute this finding, run `explain_rule('{repo_slug}', '{violation.source}')` in your MCP client.**\n\n"
+        f"---\n"
+        f"💡 **False Positive / Override**\n"
+        f"If this is a false positive or an intentional rule change, please reply to this thread with `False Positive` or `/override`. "
+        f"MergeMind will acknowledge your override and allow the PR to pass. "
+        f"*(Note: If the architectural rules have actually changed, please remember to update the corresponding `.md` documentation files so I can learn from them!)*"
     )
 
 
@@ -208,9 +228,9 @@ diff --git a/pricing/discount.py b/pricing/discount.py
     ]
 
     async def run():
-        result = await detect_memory_violation(sample_diff, sample_memory)
+        result = await detect_memory_violation(sample_diff, sample_memory, "mock/repo")
         if result:
-            print("\n" + format_violation_report(result))
+            print("\n" + format_violation_report(result, "mock/repo"))
         else:
             print("\n✅ No violations found — PR is clean.")
 

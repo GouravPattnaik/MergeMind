@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MergeMind Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="dashboard">
+        <header class="header">
+            <div class="logo">
+                <span class="logo-icon">🧠</span>
+                <h1>MergeMind</h1>
+            </div>
+            <div class="repo-selector">
+                <button id="infoBtn" class="info-btn">ℹ️ Info</button>
+                <button id="addRepoBtn" class="add-repo-btn">➕ Add Repo</button>
+                <button id="resetBtn" class="danger-btn" style="background-color: var(--danger); color: white; border: none; padding: 0.5rem 1rem; border-radius: 4px; font-weight: 600; cursor: pointer; margin-right: 1rem;">🗑️ Reset Memory</button>
+                <label for="repoInput">View Repository:</label>
+                <input type="text" id="repoInput" value="" placeholder="owner/repo">
+                <button id="loadBtn">Load</button>
+            </div>
+        </header>
+        
+        <!-- Watched Repos Banner (shown when no repo is loaded) -->
+        <div id="repoListBanner" class="repo-list-banner" style="display:none;">
+            <div class="repo-list-header">
+                <h3>📁 Watched Repositories</h3>
+                <p>Click any repo to view its dashboard.</p>
+            </div>
+            <div id="repoListCards" class="repo-list-cards"></div>
+        </div>
+
+        <main class="content">
+            <div class="panel summary-panel">
+                <h2>Memory Health</h2>
+                <div class="health-score" id="healthScore">
+                    <span class="score-value">--</span>
+                    <span class="score-label">/100</span>
+                </div>
+                <div class="stats">
+                    <div class="stat">
+                        <span class="stat-value" id="rulesCount">--</span>
+                        <span class="stat-label">Rules Ingested</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-value" id="violationsCount">--</span>
+                        <span class="stat-label">Violations Caught</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel pr-feed-panel">
+                <h2>PR Activity (News)</h2>
+                <div class="cards-container" id="prFeedContainer">
+                    <div class="empty-state">No PR activity loaded.</div>
+                </div>
+            </div>
+
+            <div class="panel memory-panel">
+                <h2>Memory Graph</h2>
+                <div class="cards-container" id="memoryCards">
+                    <div class="empty-state">No memory loaded.</div>
+                </div>
+            </div>
+        </main>
+        
+        <!-- Chat Drawer -->
+        <div class="chat-drawer" id="chatDrawer">
+            <div class="chat-header">
+                <h3 id="chatTitle">Chat with PR #--</h3>
+                <button class="close-btn" id="closeChatBtn">&times;</button>
+            </div>
+            <div class="chat-history" id="chatHistory">
+                <div class="chat-message bot">
+                    Hi! I'm your MergeMind Violation Explainer for this PR. What do you need to know?
+                </div>
+            </div>
+            <div class="chat-input-container">
+                <input type="text" id="chatInput" placeholder="Ask about the affected files or what to change...">
+                <button id="sendChatBtn">Send</button>
+            </div>
+        </div>
+
+        <!-- Add Repo Modal -->
+        <div class="modal-overlay" id="addRepoModal">
+            <div class="modal-content">
+                <h2>➕ Add Repository</h2>
+                <p>Enter a GitHub repository slug to watch. MergeMind will ingest its issues, merged PRs, and architectural docs into memory.</p>
+                <div style="margin: 1rem 0;">
+                    <label for="newRepoInput" style="display:block; margin-bottom:0.4rem; font-weight:600;">Repository Slug</label>
+                    <input type="text" id="newRepoInput" placeholder="e.g. owner/my-repo" style="width:100%; padding:0.6rem; border-radius:6px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:1rem;">
+                </div>
+                <p style="font-size:0.8rem; color:var(--text-muted);">
+                    ⚠️ Your <code>GITHUB_TOKEN</code> must have <strong>read access</strong> to this repository. For private repos, ensure the token has the <code>repo</code> scope.
+                </p>
+                <div id="addRepoStatus" style="margin:0.5rem 0; font-weight:600; min-height:1.2em;"></div>
+                <div style="display:flex; gap:0.75rem; margin-top:1rem;">
+                    <button id="confirmAddRepoBtn" style="flex:1; padding:0.6rem; background:var(--primary); color:white; border:none; border-radius:6px; font-weight:600; cursor:pointer;">➕ Add & Ingest</button>
+                    <button id="closeAddRepoBtn" style="flex:1; padding:0.6rem; background:transparent; color:var(--text); border:1px solid var(--border); border-radius:6px; cursor:pointer;">Cancel</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Info Modal -->
+        <div class="modal-overlay" id="infoModal">
+            <div class="modal-content">
+                <h2>ℹ️ About MergeMind</h2>
+                <p><strong>MergeMind</strong> is an Autonomous PR Guardian powered by organizational memory.</p>
+                <ul>
+                    <li><strong>Add any GitHub repository</strong> using the ➕ Add Repo button. MergeMind will ingest its history and watch for violations.</li>
+                    <li><strong>PR Activity Feed:</strong> Every PR raised triggers MergeMind. A status of <span class="badge high">BLOCKED</span> means a critical violation was found.</li>
+                    <li><strong>Violation Explainer (Chat):</strong> Click "Chat" on any flagged PR to ask why the rule exists and how to fix it.</li>
+                    <li><strong>Bot Command:</strong> Type <code>@mergemind-bot run</code> on any GitHub PR to manually trigger re-analysis.</li>
+                    <li><strong>Override:</strong> Reply <code>False Positive</code> on a PR to dismiss an incorrect violation.</li>
+                    <li><strong>Memory Graph:</strong> The historical rules and decisions currently loaded for this repo.</li>
+                </ul>
+                <button class="modal-close" id="closeInfoBtn">Got it!</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Add marked.js for markdown rendering in chat -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
