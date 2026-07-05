@@ -482,7 +482,7 @@ Every AI code review tool on the market is looking at your code. **MergeMind is 
 | Tool | What it does | What it misses |
 |---|---|---|
 | **GitHub Copilot** | Autocomplete + inline code suggestions | No memory of your org's decisions. Happily suggests code that violates your rules. |
-| **GitAgent / GitHub Copilot Workspace** | AI agent that writes, tests & iterates on code | Still context-free. Agents write new code without awareness of past incidents or business decisions. |
+| **GitAgent** | Open-source specification & CLI for framework-agnostic agent definitions (Universal Format). Uses Git for CI/CD supervision of agent behavior/state. | Decouples agent definition from execution (LangChain, AutoGen, etc.), but focuses on *how* the agent is built and supervised, not on persisting your team's historical business decisions across PRs. |
 | **CodeRabbit** | AI that reviews PRs for logic bugs, style, security | Stateless. Reviews each PR in isolation. Cannot flag "this was decided against in PR #42 last year." |
 | **SonarQube / Snyk** | Static analysis for known vulnerabilities and code smells | Rule-based, not memory-based. You have to manually encode every rule as a policy. Cannot learn from your team's decisions. |
 | **Dependabot** | Automated dependency version updates | Purely dependency-focused. Knows nothing about your architectural constraints. |
